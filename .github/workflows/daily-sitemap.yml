@@ -1,0 +1,89 @@
+name: Daily DDLille sitemap
+on:
+  schedule:
+    - cron: '17 5 * * *'
+      timezone: Europe/Paris
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ddlille-sitemap-production
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # Standard Linux runners in PUBLIC repos are free. Refuse private repo execution.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Generate and validate without publishing
+        run: python automation.py prepare
+      - name: Check existing Cloudflare project and production snapshot
+        id: preflight
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python automation.py preflight
+      - name: Publish candidate to preview
+        id: preview
+        if: steps.preflight.outputs.changed == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy publish --project-name=ddlille-sitemap --branch=daily-sitemap-preview
+      - name: Verify preview XML and Google file
+        if: steps.preflight.outputs.changed == 'true'
+        env:
+          DEPLOYMENT_URL: ${{ steps.preview.outputs.deployment-url }}
+        run: python automation.py verify-host
+      - name: Recheck production immediately before publication
+        id: recheck
+        if: steps.preflight.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python automation.py preflight
+      - name: Publish the tested directory to production
+        if: steps.preflight.outputs.changed == 'true'
+        id: production
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy publish --project-name=ddlille-sitemap --branch=${{ steps.recheck.outputs.production_branch }}
+      - name: Verify production
+        if: steps.preflight.outputs.changed == 'true'
+        env:
+          DEPLOYMENT_URL: https://ddlille-sitemap.pages.dev
+        run: python automation.py verify-host
+      - name: Restore previous production after a failed production stage
+        if: failure() && steps.production.outcome != 'skipped' && steps.production.outcome != ''
+        env:
+          BAD_DEPLOYMENT_ID: ${{ steps.production.outputs.pages-deployment-id }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python automation.py rollback
+      - name: Save daily operational status
+        if: always()
+        env:
+          DAILY_RESULT: ${{ job.status }}
+        run: |
+          python automation.py health
+          git config user.name ddlille-sitemap-bot
+          git config user.email ddlille-sitemap-bot@users.noreply.github.com
+          git add .state/last-run.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record daily sitemap generation status"
+            git push
+          fi
