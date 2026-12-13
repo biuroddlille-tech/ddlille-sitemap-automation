@@ -1,6 +1,6 @@
 {
-  "checked_at_utc": "2026-12-13T12:20:34.032757+00:00",
-  "result": "failure",
+  "checked_at_utc": "2026-12-13T12:26:36.421138+00:00",
+  "result": "success",
   "candidate": {
     "previous_sha256": "e6adec72e1e887fc41302bbfbff21ddafe2c796ee33253e4add6cb7944f6526e",
     "candidate_sha256": "1c682f0be3cab26a97c73c9715b4ddcb5a55b0ddc02a851cabace3d3c511be58",
