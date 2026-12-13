@@ -1,0 +1,12 @@
+{
+  "project": "ddlille-sitemap",
+  "site_url": "https://ddlille-sitemap.pages.dev",
+  "minimum_retained_ratio": 0.95,
+  "verification_file": "google6d3a5cd6232d1a95.html",
+  "static_files": {
+    "_headers": "dc13d017de45a34efbaa6a8fb915cff90d0cd2dccf34de11aceff9d0e7fd4fc8",
+    "google6d3a5cd6232d1a95.html": "bcd64f8a7f69ddaaa5afdfc9c0672e664881bac9c3f45155b0f6b516250a3263",
+    "404.html": "105b94c3c189db4e10f6bbbe426c13dedc7e1bc639e202009731990ecd2a72d7",
+    "index.html": "a0329c5500b121abc1ca880ae150782a70ac7ff3ca9a1686bbe61341192679bc"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "observed_at_utc": "2026-12-13T11:11:31.515630+00:00",
+  "project": "ddlille-sitemap",
+  "production_url": "https://ddlille-sitemap.pages.dev",
+  "production_branch": "main",
+  "deployment_id": "5885588d-9b6a-4b54-a4a2-b1c5381ca24f",
+  "deployment_status": "success",
+  "git_connection": false,
+  "uploaded_files": [
+    "404.html",
+    "google6d3a5cd6232d1a95.html",
+    "index.html",
+    "sitemap.xml"
+  ],
+  "headers": "/sitemap.xml\n  Content-Type: application/xml; charset=utf-8\n  Cache-Control: public, max-age=300\n\n/*\n  X-Content-Type-Options: nosniff\n",
+  "public_map_url_count": 1675,
+  "public_map_sha256": "e6adec72e1e887fc41302bbfbff21ddafe2c796ee33253e4add6cb7944f6526e",
+  "google_file_sha256": "bcd64f8a7f69ddaaa5afdfc9c0672e664881bac9c3f45155b0f6b516250a3263",
+  "http_403_cause": "Default urllib User-Agent; existing descriptive application User-Agent successfully reads files. No hosting security changes.",
+  "settings_changed": false,
+  "deployed": false,
+  "tokens_created": false
+}

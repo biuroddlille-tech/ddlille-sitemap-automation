@@ -1,0 +1,29 @@
+test_baseline_enrollment_is_read_only_to_hosting (test_automation.AutomationTests.test_baseline_enrollment_is_read_only_to_hosting) ... ok
+test_changed_google_file_prevents_publication (test_automation.AutomationTests.test_changed_google_file_prevents_publication) ... ok
+test_complete_candidate_retains_google_file_byte_for_byte (test_automation.AutomationTests.test_complete_candidate_retains_google_file_byte_for_byte) ... ok
+test_concurrent_production_change_prevents_publishing (test_automation.AutomationTests.test_concurrent_production_change_prevents_publishing) ... ok
+test_current_1675_url_fixture (test_automation.AutomationTests.test_current_1675_url_fixture) ... ok
+test_duplicate_urls_refused (test_automation.AutomationTests.test_duplicate_urls_refused) ... ok
+test_failed_publication_with_unchanged_production_needs_no_write (test_automation.AutomationTests.test_failed_publication_with_unchanged_production_needs_no_write) ... ok
+test_failed_validation_never_builds_publish_directory (test_automation.AutomationTests.test_failed_validation_never_builds_publish_directory) ... ok
+test_google_filename_cannot_escape_source_directory (test_automation.AutomationTests.test_google_filename_cannot_escape_source_directory) ... ok
+test_hosting_403_never_builds_publish_directory (test_automation.AutomationTests.test_hosting_403_never_builds_publish_directory) ... ok
+test_incomplete_map_and_html_response_refused (test_automation.AutomationTests.test_incomplete_map_and_html_response_refused) ... ok
+test_large_drop_in_one_group_refused_even_when_total_grows (test_automation.AutomationTests.test_large_drop_in_one_group_refused_even_when_total_grows) ... ok
+test_local_google_tampering_detected (test_automation.AutomationTests.test_local_google_tampering_detected) ... ok
+test_missing_rollback_identity_is_not_silently_reported_as_success (test_automation.AutomationTests.test_missing_rollback_identity_is_not_silently_reported_as_success) ... ok
+test_preflight_observes_real_branch_and_previous_deployment (test_automation.AutomationTests.test_preflight_observes_real_branch_and_previous_deployment) ... ok
+test_preview_branch_cannot_be_production (test_automation.AutomationTests.test_preview_branch_cannot_be_production) ... ok
+test_preview_bytes_must_match (test_automation.AutomationTests.test_preview_bytes_must_match) ... ok
+test_rollback_restores_only_this_runs_deployment (test_automation.AutomationTests.test_rollback_restores_only_this_runs_deployment) ... ok
+test_rollback_will_not_overwrite_someone_elses_deployment (test_automation.AutomationTests.test_rollback_will_not_overwrite_someone_elses_deployment) ... ok
+test_small_published_deletion_allowed (test_automation.AutomationTests.test_small_published_deletion_allowed) ... ok
+test_strapi_failure_never_builds_publish_directory (test_automation.AutomationTests.test_strapi_failure_never_builds_publish_directory) ... ok
+test_unchanged_xml_skips_publication (test_automation.AutomationTests.test_unchanged_xml_skips_publication) ... ok
+test_unenrolled_verification_prevents_activation (test_automation.AutomationTests.test_unenrolled_verification_prevents_activation) ... ok
+test_unknown_or_worker_files_refused (test_automation.AutomationTests.test_unknown_or_worker_files_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.063s
+
+OK
