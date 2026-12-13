@@ -1,0 +1,55 @@
+name: Daily DDLille tourism RSS
+on:
+  schedule:
+    - cron: '47 6 * * *'
+      timezone: Europe/Paris
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ddlille-rss-only
+  cancel-in-progress: false
+
+jobs:
+  rss:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test independent RSS generator
+        run: python -m unittest -v test_rss_feeds
+      - name: Generate and validate both languages before any publication
+        run: python rss_feeds.py generate
+      - name: Prepare existing secured token in masked runner environment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python automation.py normalize-token
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Ensure independent free RSS project
+        id: project
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python rss_feeds.py project
+      - name: Publish RSS only to its own project
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy rss-publish --project-name=ddlille-rss --branch=main
+      - name: Verify published feeds match validated candidate
+        run: python rss_feeds.py verify
+      - name: Restore previous RSS deployment after failed publication
+        if: failure() && steps.deploy.outcome != 'skipped' && steps.deploy.outcome != ''
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RSS_PREVIOUS_DEPLOYMENT: ${{ steps.project.outputs.previous }}
+        run: python rss_feeds.py rollback
