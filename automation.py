@@ -261,10 +261,31 @@ def outputs(values):
                 stream.write(f'{key}={value}\n')
 
 
+def account_token_value(raw):
+    values = set(re.findall(r'(?<![A-Za-z0-9_-])cfat_[A-Za-z0-9_-]{20,200}(?![A-Za-z0-9_-])', raw))
+    require(len(values) == 1, 'Secret must contain exactly one account token; secure recopy required')
+    return values.pop()
+
+
+def normalize_token_for_job():
+    require(os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('GITHUB_ENV'),
+            'Token normalization is restricted to the GitHub runner environment')
+    token = account_token_value(os.environ.get('CLOUDFLARE_API_TOKEN', ''))
+    # Register masking before sharing the value with subsequent steps. This runner
+    # environment file is ephemeral, never a repository file or uploaded artifact.
+    print('::add-mask::'+token, flush=True)
+    with open(os.environ['GITHUB_ENV'], 'a') as stream:
+        stream.write('CLOUDFLARE_API_TOKEN='+token+'\n')
+    print('Account token prepared in the masked job environment')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['prepare', 'preflight', 'verify-host', 'rollback', 'health'])
+    parser.add_argument('command', choices=['prepare', 'preflight', 'verify-host', 'rollback', 'health', 'normalize-token'])
     args = parser.parse_args()
+    if args.command == 'normalize-token':
+        normalize_token_for_job()
+        return
     if args.command == 'health':
         Path('.state').mkdir(exist_ok=True)
         report = {'checked_at_utc': datetime.now(timezone.utc).isoformat(),
