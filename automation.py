@@ -177,10 +177,24 @@ def cf_api(suffix='', method='GET'):
     account = os.environ.get('CLOUDFLARE_ACCOUNT_ID', '')
     token = os.environ.get('CLOUDFLARE_API_TOKEN', '')
     require(re.fullmatch(r'[a-f0-9]{32}', account) and token, 'Missing Cloudflare CI credentials')
+    require(re.fullmatch(r'cfat_[A-Za-z0-9_-]{20,200}', token),
+            'GitHub secret is not a single account API token; copy only the cfat_ token value')
     require(method == 'GET' or (method == 'POST' and re.fullmatch(
         r'/deployments/[a-f0-9-]{36}/rollback', suffix)), 'Disallowed Cloudflare API write')
     url = f'https://api.cloudflare.com/client/v4/accounts/{account}/pages/projects/{PROJECT}{suffix}'
+    phase = 'project access'
     try:
+        if method == 'GET' and suffix == '':
+            phase = 'token verification'
+            verify_url = f'https://api.cloudflare.com/client/v4/accounts/{account}/tokens/verify'
+            with build_opener(NoAPIRedirect).open(Request(verify_url, headers={
+                    'Authorization': 'Bearer '+token, 'Accept': 'application/json',
+                    'User-Agent': 'DDLille-Daily-Sitemap/1.0'}), timeout=30) as verification:
+                verified = json.load(verification)
+            require(verified.get('success') is True and
+                    verified.get('result', {}).get('status') == 'active',
+                    'Cloudflare account token is not active')
+            phase = 'project access'
         with build_opener(NoAPIRedirect).open(Request(url, headers={'Authorization': 'Bearer '+token,
                      'Accept': 'application/json', 'User-Agent': 'DDLille-Daily-Sitemap/1.0'}, method=method), timeout=30) as response:
             payload = json.load(response)
@@ -198,7 +212,7 @@ def cf_api(suffix='', method='GET'):
             collect(details.get('errors', []))
         except Exception:
             pass
-        raise RuntimeError(f'Cloudflare API HTTP {error.code}; error codes: '+
+        raise RuntimeError(f'Cloudflare API {phase} HTTP {error.code}; error codes: '+
                            (','.join(codes) or 'unavailable')) from None
     except Exception:
         raise RuntimeError('Cloudflare API connection or response failed; credentials redacted') from None
