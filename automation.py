@@ -182,10 +182,26 @@ def cf_api(suffix='', method='GET'):
     url = f'https://api.cloudflare.com/client/v4/accounts/{account}/pages/projects/{PROJECT}{suffix}'
     try:
         with build_opener(NoAPIRedirect).open(Request(url, headers={'Authorization': 'Bearer '+token,
-                     'Accept': 'application/json'}, method=method), timeout=30) as response:
+                     'Accept': 'application/json', 'User-Agent': 'DDLille-Daily-Sitemap/1.0'}, method=method), timeout=30) as response:
             payload = json.load(response)
+    except HTTPError as error:
+        codes = []
+        try:
+            details = json.loads(error.read(65536))
+            def collect(items):
+                for item in items if isinstance(items, list) else []:
+                    if not isinstance(item, dict):
+                        continue
+                    if type(item.get('code')) is int:
+                        codes.append(str(item['code']))
+                    collect(item.get('error_chain', []))
+            collect(details.get('errors', []))
+        except Exception:
+            pass
+        raise RuntimeError(f'Cloudflare API HTTP {error.code}; error codes: '+
+                           (','.join(codes) or 'unavailable')) from None
     except Exception:
-        raise RuntimeError('Cloudflare API request failed; inspect CI status without exposing credentials') from None
+        raise RuntimeError('Cloudflare API connection or response failed; credentials redacted') from None
     require(payload.get('success') is True, 'Cloudflare API rejected request')
     return payload['result']
 
