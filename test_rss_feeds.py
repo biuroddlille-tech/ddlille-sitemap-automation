@@ -2,7 +2,7 @@ import copy
 import tempfile
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 from urllib.parse import parse_qs, urlsplit
 import xml.etree.ElementTree as ET
 import rss_feeds as r
@@ -22,6 +22,25 @@ def page(rows, number=1, total=None, size=100):
 
 
 class RSS(unittest.TestCase):
+    def test_public_verification_identifies_ddlille_client(self):
+        with tempfile.TemporaryDirectory() as d:
+            bodies = {}
+            for locale in ('pl', 'fr'):
+                bodies[locale] = r.render(self.selected(locale), locale)
+                (Path(d) / ('guide-' + locale + '.xml')).write_bytes(bodies[locale])
+            def open_feed(request, timeout):
+                self.assertEqual(request.get_header('User-agent'), 'DDLille-RSS-Healthcheck/1.0')
+                self.assertEqual(urlsplit(request.full_url).netloc, 'ddlille-rss.pages.dev')
+                response = MagicMock()
+                response.status = 200
+                response.headers = {'Content-Type': 'application/rss+xml; charset=utf-8'}
+                response.read.return_value = bodies['pl' if request.full_url.endswith('pl.xml') else 'fr']
+                response.__enter__.return_value = response
+                return response
+            with patch.object(r, 'urlopen', side_effect=open_feed) as opener:
+                r.verify(d)
+            self.assertEqual(opener.call_count, 2)
+
     def selected(self, locale='pl', rows=None):
         rows = [row(locale)] if rows is None else rows
         return r.entries(rows, {'a' * 24: row()}, locale)[0]

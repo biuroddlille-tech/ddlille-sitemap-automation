@@ -223,7 +223,10 @@ def project():
 def verify(output):
     for locale in ('pl', 'fr'):
         filename = 'guide-' + locale + '.xml'
-        with urlopen(Request(HOST + '/' + filename, headers={'Cache-Control': 'no-cache'}), timeout=40) as r:
+        # Cloudflare's documented requirement for non-browser Pages clients:
+        # identify this application rather than using Python-urllib's default.
+        with urlopen(Request(HOST + '/' + filename, headers={
+                'Cache-Control': 'no-cache', 'User-Agent': 'DDLille-RSS-Healthcheck/1.0'}), timeout=40) as r:
             body = r.read()
             require(r.status == 200 and ('xml' in r.headers.get('Content-Type', '')), 'Public XML response invalid')
         require(body == (Path(output) / filename).read_bytes(), 'Published RSS differs from tested candidate')
