@@ -1,10 +1,10 @@
 {
-  "checked_at_utc": "2026-12-23T05:03:53.484552+00:00",
+  "checked_at_utc": "2026-12-24T05:05:34.428607+00:00",
   "result": "success",
   "candidate": {
-    "previous_sha256": "451700835d9d3ef9eeadd536927d0b951a243e54388cc842430c1c2a590591b6",
-    "candidate_sha256": "a9356ad65a30f0fe3c0950e455c9b03394963c233e6daf92b768539a649ab568",
-    "urls": 1698,
+    "previous_sha256": "a9356ad65a30f0fe3c0950e455c9b03394963c233e6daf92b768539a649ab568",
+    "candidate_sha256": "2c81f84e6576aea4d3f458192984dd44eca9a15c74c424ce0c3cab49193de848",
+    "urls": 1701,
     "changed": true,
     "protected_files": {
       "_headers": "dc13d017de45a34efbaa6a8fb915cff90d0cd2dccf34de11aceff9d0e7fd4fc8",
