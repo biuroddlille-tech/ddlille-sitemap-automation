@@ -34,12 +34,51 @@ class RSS(unittest.TestCase):
                 response = MagicMock()
                 response.status = 200
                 response.headers = {'Content-Type': 'application/rss+xml; charset=utf-8'}
-                response.read.return_value = bodies['pl' if request.full_url.endswith('pl.xml') else 'fr']
+                response.read.return_value = bodies['pl' if urlsplit(request.full_url).path.endswith('pl.xml') else 'fr']
                 response.__enter__.return_value = response
                 return response
             with patch.object(r, 'urlopen', side_effect=open_feed) as opener:
                 r.verify(d)
             self.assertEqual(opener.call_count, 2)
+
+    def test_verification_retries_stale_french_feed(self):
+        with tempfile.TemporaryDirectory() as output:
+            bodies = {}
+            for locale in ('pl', 'fr'):
+                bodies[locale] = r.render(self.selected(locale), locale)
+                (Path(output) / ('guide-' + locale + '.xml')).write_bytes(bodies[locale])
+            reads = []
+            def open_feed(request, timeout):
+                path = urlsplit(request.full_url).path
+                locale = 'pl' if path.endswith('pl.xml') else 'fr'
+                reads.append(locale)
+                query = parse_qs(urlsplit(request.full_url).query)
+                self.assertEqual(query['rss_sha256'], [r.hashlib.sha256(bodies[locale]).hexdigest()])
+                response = MagicMock()
+                response.status = 200
+                response.headers = {'Content-Type': 'application/rss+xml'}
+                response.read.return_value = b'stale' if reads == ['pl', 'fr'] else bodies[locale]
+                response.__enter__.return_value = response
+                return response
+            with patch.object(r, 'urlopen', side_effect=open_feed), patch.object(r.time, 'sleep') as sleep:
+                r.verify(output)
+            self.assertEqual(reads, ['pl', 'fr', 'fr'])
+            sleep.assert_called_once_with(10)
+
+    def test_verification_fails_after_bounded_retries(self):
+        with tempfile.TemporaryDirectory() as output:
+            expected = r.render(self.selected(), 'pl')
+            (Path(output) / 'guide-pl.xml').write_bytes(expected)
+            response = MagicMock()
+            response.status = 200
+            response.headers = {'Content-Type': 'application/rss+xml'}
+            response.read.return_value = b'wrong production content'
+            response.__enter__.return_value = response
+            with patch.object(r, 'urlopen', return_value=response) as opener, patch.object(r.time, 'sleep') as sleep:
+                with self.assertRaisesRegex(ValueError, 'Published RSS differs'):
+                    r.verify(output)
+            self.assertEqual(opener.call_count, 7)
+            self.assertEqual(sleep.call_count, 6)
 
     def selected(self, locale='pl', rows=None):
         rows = [row(locale)] if rows is None else rows
