@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from urllib.error import HTTPError
@@ -221,16 +222,33 @@ def project():
 
 
 def verify(output):
+    attempts = 7
     for locale in ('pl', 'fr'):
         filename = 'guide-' + locale + '.xml'
-        # Cloudflare's documented requirement for non-browser Pages clients:
-        # identify this application rather than using Python-urllib's default.
-        with urlopen(Request(HOST + '/' + filename, headers={
-                'Cache-Control': 'no-cache', 'User-Agent': 'DDLille-RSS-Healthcheck/1.0'}), timeout=40) as r:
-            body = r.read()
-            require(r.status == 200 and ('xml' in r.headers.get('Content-Type', '')), 'Public XML response invalid')
-        require(body == (Path(output) / filename).read_bytes(), 'Published RSS differs from tested candidate')
-        print(filename, 'verified:', validate(body, locale), 'items')
+        expected = (Path(output) / filename).read_bytes()
+        validate(expected, locale)
+        expected_hash = hashlib.sha256(expected).hexdigest()
+        url = HOST + '/' + filename + '?' + urlencode({'rss_sha256': expected_hash})
+        for attempt in range(1, attempts + 1):
+            try:
+                with urlopen(Request(url, headers={
+                        'Cache-Control': 'no-cache',
+                        'User-Agent': 'DDLille-RSS-Healthcheck/1.0'}), timeout=40) as response:
+                    body = response.read()
+                    require(response.status == 200 and
+                            'xml' in response.headers.get('Content-Type', ''),
+                            'Public XML response invalid')
+                require(body == expected, 'Published RSS differs from tested candidate')
+                count = validate(body, locale)
+            except (OSError, ValueError) as error:
+                if attempt == attempts:
+                    raise
+                print(filename, 'verification attempt', attempt, 'failed:', error,
+                      '; retrying in 10 seconds')
+                time.sleep(10)
+            else:
+                print(filename, 'verified:', count, 'items')
+                break
 
 
 def rollback():
